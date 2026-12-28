@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="page-title-box">
+    <h4 class="mb-1">User Management</h4>
+    <p class="m-0 text-secondary">Everyone who has entered the site, as a guest or with an account. Change a role and it works at once.</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table id="tblUser" class="table table-hover align-middle w-100">
+            <thead>
+                <tr class="bg-light">
+                    <th class="text-center">Action</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>First visit</th>
+                    <th>Last visit</th>
+                    <th class="text-center">Active</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="mb-2">What each role can do</h5>
+        <ul class="mb-0 text-secondary">
+            <li><strong>Admin</strong>: the website and this admin panel. Needs an account with email and password.</li>
+            <li><strong>User</strong>: the website.</li>
+            <li><strong>Guest</strong>: the website, entered with "Continue as Guest".</li>
+        </ul>
+    </div>
+</div>
+
+<partial name="_Password" />
+
+@section Scripts {
+    <script src="~/js/account/password-toggle.js?@ViewData["jsVersion"]"></script>
+    <script src="~/js/user/user.js?@ViewData["jsVersion"]"></script>
+    <script src="~/js/user/user-password.js?@ViewData["jsVersion"]"></script>
+}

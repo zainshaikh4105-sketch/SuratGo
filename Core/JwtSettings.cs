@@ -12,5 +12,8 @@ namespace Core
 
         /// <summary>Days a refresh token is valid.</summary>
         public int RefreshTokenExpirationDays { get; set; } = 7;
+
+        /// <summary>Days a guest stays logged in (a guest has no password to log in with again).</summary>
+        public int GuestRefreshTokenExpirationDays { get; set; } = 180;
     }
 }

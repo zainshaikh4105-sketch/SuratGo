@@ -5,7 +5,7 @@ const RegisterModule = (() => {
     let registerValidator = null;
 
     function registerInit() {
-        if (AuthModule.isLoggedIn()) {
+        if (AuthModule.isLoggedIn() && !AuthModule.isGuest()) {
             window.location.href = "/";
             return;
         }
@@ -44,6 +44,7 @@ const RegisterModule = (() => {
     function registerSubmit(event) {
         event.preventDefault();
         if (!registerValidator.form()) return;
+        PasswordToggle.hideAll(event.target);
 
         const phone = $("#phone").val().trim();
         const data = {

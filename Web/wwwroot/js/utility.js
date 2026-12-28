@@ -218,7 +218,8 @@ async function refreshTokens(refreshToken) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ refreshToken })
         });
-        if (!response.ok) return false;
+        // Another tab may have renewed the login a moment earlier: then the new one is already stored.
+        if (!response.ok) return !!AuthModule.getRefreshToken() && AuthModule.getRefreshToken() !== refreshToken;
 
         const data = await response.json();
         AuthModule.saveLogin(data);

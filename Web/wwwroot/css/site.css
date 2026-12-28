@@ -20,13 +20,6 @@
     background: rgba(255, 255, 255, .5);
 }
 
-/* Admin > Stop Locations */
-.sl-list { overflow-y: auto; max-height: 560px; min-height: 200px; }
-.sl-list .list-group-item { font-size: 14px; }
-.sl-map { height: 560px; border-radius: 10px; z-index: 0; }
-.sl-tip { font-size: 12px; font-weight: 600; }
-@media (max-width: 991.98px) { .sl-map { height: 420px; } .sl-list { max-height: 320px; } }
-
 /* "Page Size" in the tables: room for the arrow, so it does not cover the number */
 .dt-container .dt-length select.form-select {
     appearance: none; -webkit-appearance: none;

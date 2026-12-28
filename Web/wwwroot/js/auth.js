@@ -23,7 +23,8 @@ const AuthModule = (() => {
             id: data.id,
             name: data.name,
             email: data.email,
-            phone: data.phone
+            phone: data.phone,
+            isGuest: !!data.is_guest
         }));
     }
 
@@ -44,6 +45,8 @@ const AuthModule = (() => {
     }
 
     function isLoggedIn() { return !!getToken(); }
+    /** Logged in with "Continue as Guest" (no email and password). */
+    function isGuest() { return !!getUser()?.isGuest; }
     function isAdmin() { return getRolesFromToken().includes("Admin"); }
 
     function clear() {
@@ -70,5 +73,5 @@ const AuthModule = (() => {
         }).finally(() => { window.location.href = "/"; });
     }
 
-    return { getToken, getRefreshToken, getUser, saveLogin, getRolesFromToken, isLoggedIn, isAdmin, clear, logout };
+    return { getToken, getRefreshToken, getUser, saveLogin, getRolesFromToken, isLoggedIn, isGuest, isAdmin, clear, logout };
 })();

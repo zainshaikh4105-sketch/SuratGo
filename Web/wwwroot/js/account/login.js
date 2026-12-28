@@ -5,13 +5,15 @@ const LoginModule = (() => {
     let loginValidator = null;
 
     function loginInit() {
-        if (AuthModule.isLoggedIn()) {
+        if (AuthModule.isLoggedIn() && !AuthModule.isGuest()) {
             redirectAfterLogin();
             return;
         }
 
         loginFormValidation();
         $loginForm.on("submit", loginSubmit);
+        $("#btnGuest").on("click", guestLogin);
+        $("#forgotLink").on("click", () => sessionStorage.setItem("loginEmail", $("#email").val().trim()));
 
         const successMessage = sessionStorage.getItem("successMessage");
         if (successMessage) {
@@ -19,7 +21,12 @@ const LoginModule = (() => {
             sessionStorage.removeItem("successMessage");
         }
 
-        $("#email").trigger("focus");
+    }
+
+    /** A guest who came back here (header > Login) simply goes on; otherwise the API makes a guest account. */
+    function guestLogin(event) {
+        if (AuthModule.isLoggedIn()) { redirectAfterLogin(); return; }
+        callBasePostAPI(`${AUTH_API}/guest`, null, loginSuccess, commonError, { submitter: event.currentTarget });
     }
 
     function loginFormValidation() {
@@ -42,6 +49,7 @@ const LoginModule = (() => {
     function loginSubmit(event) {
         event.preventDefault();
         if (!loginValidator.form()) return;
+        PasswordToggle.hideAll(event.target);
 
         const data = {
             email: $("#email").val().trim(),
@@ -63,11 +71,17 @@ const LoginModule = (() => {
 
     /** Back to the page that asked for login (same site only), else Admin panel / home. */
     function redirectAfterLogin() {
+        const home = AuthModule.isAdmin() ? "/admin/dashboard" : "/";
         const returnUrl = new URLSearchParams(window.location.search).get("returnUrl");
-        const isLocal = returnUrl && returnUrl.startsWith("/") && !/^\/[\/\\]/.test(returnUrl);
-
-        if (isLocal) window.location.href = returnUrl;
-        else window.location.href = AuthModule.isAdmin() ? "/admin/dashboard" : "/";
+        let target = home;
+        if (returnUrl && returnUrl !== "/") {
+            try {
+                const url = new URL(returnUrl, window.location.origin);
+                const allowed = AuthModule.isAdmin() || !/^\/admin(\/|$)/i.test(url.pathname);
+                if (url.origin === window.location.origin && allowed) target = url.pathname + url.search + url.hash;
+            } catch { /* not an address: use home */ }
+        }
+        window.location.href = target;
     }
 
     return { loginInit };

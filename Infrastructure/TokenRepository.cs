@@ -32,7 +32,7 @@ namespace Infrastructure
             List<string> roles = (await userManager.GetRolesAsync(user)).ToList();
 
             var accessToken = GenerateJwtToken(user, roles);
-            RefreshToken refreshToken = GenerateRefreshToken(user.Id, ipAddress);
+            RefreshToken refreshToken = GenerateRefreshToken(user, ipAddress);
 
             dbContext.RefreshTokens.Add(refreshToken);
             await RemoveOldRefreshTokens(user.Id);
@@ -53,7 +53,8 @@ namespace Infrastructure
 
             List<string> roles = (await userManager.GetRolesAsync(user)).ToList();
             var accessToken = GenerateJwtToken(user, roles);
-            RefreshToken newRefreshToken = GenerateRefreshToken(user.Id, ipAddress);
+            RefreshToken newRefreshToken = GenerateRefreshToken(user, ipAddress);
+            user.Last_login_date = DateTime.Now;
 
             // Rotate: the old refresh token can't be used again.
             refreshToken.Revoked = DateTime.UtcNow;
@@ -79,6 +80,30 @@ namespace Infrastructure
             return true;
         }
 
+        /// <summary>Logs the user out everywhere (after a password change).</summary>
+        public async Task RevokeAllTokensAsync(string userId, string ipAddress)
+        {
+            List<RefreshToken> tokens = await dbContext.RefreshTokens
+                .Where(t => t.Aspnet_users_id == userId && t.Revoked == null)
+                .ToListAsync();
+
+            foreach (RefreshToken token in tokens)
+            {
+                token.Revoked = DateTime.UtcNow;
+                token.Revoked_by_ip = ipAddress;
+            }
+            await dbContext.SaveChangesAsync();
+        }
+
+        /// <summary>False when the user was deleted, switched off, or got a new role or password after this access token was made.</summary>
+        public static async Task<bool> IsCurrentAsync(DBContext dbContext, ClaimsPrincipal? principal)
+        {
+            string? id = principal?.FindFirstValue("Id");
+            string? stamp = principal?.FindFirstValue("Stamp");
+            return id != null && stamp != null
+                && await dbContext.Users.AnyAsync(user => user.Id == id && user.Is_active && user.SecurityStamp == stamp);
+        }
+
         #region Helpers
 
         private static LoginResponse BuildResponse(AspNetUsers user, List<string> roles,
@@ -90,6 +115,7 @@ namespace Infrastructure
                 Email = user.Email ?? string.Empty,
                 Phone = user.PhoneNumber,
                 Role = roles,
+                Is_guest = user.PasswordHash == null,
                 Token = accessToken.Token,
                 Expiry = accessToken.Expires,
                 RefreshToken = refreshToken.Token,
@@ -104,7 +130,8 @@ namespace Infrastructure
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim("Id", user.Id),
                 new Claim("UserId", user.User_id.ToString()),
-                new Claim("Name", user.Name)
+                new Claim("Name", user.Name),
+                new Claim("Stamp", user.SecurityStamp ?? string.Empty)
             };
             claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
@@ -125,11 +152,13 @@ namespace Infrastructure
             return (handler.WriteToken(handler.CreateToken(descriptor)), expires);
         }
 
-        private RefreshToken GenerateRefreshToken(string userId, string ipAddress) => new()
+        private RefreshToken GenerateRefreshToken(AspNetUsers user, string ipAddress) => new()
         {
-            Aspnet_users_id = userId,
+            Aspnet_users_id = user.Id,
             Token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
-            Expires = DateTime.UtcNow.AddDays(jwtSettings.RefreshTokenExpirationDays),
+            Expires = DateTime.UtcNow.AddDays(
+                // A guest has no password to log in with again, so the login lasts longer.
+                user.PasswordHash == null ? jwtSettings.GuestRefreshTokenExpirationDays : jwtSettings.RefreshTokenExpirationDays),
             Created_date = DateTime.UtcNow,
             Created_by_ip = ipAddress
         };

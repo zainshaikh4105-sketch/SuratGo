@@ -8,6 +8,8 @@ namespace Core.Response
         public string Email { get; set; } = string.Empty;
         public string? Phone { get; set; }
         public List<string> Role { get; set; } = new();
+        /// <summary>True for "Continue as Guest": no email and no password.</summary>
+        public bool Is_guest { get; set; }
 
         public string Token { get; set; } = string.Empty;
         public DateTime Expiry { get; set; }

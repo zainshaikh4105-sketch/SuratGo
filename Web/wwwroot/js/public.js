@@ -93,8 +93,7 @@ const SuratGo = (() => {
         guest.hidden = true;
         guest.style.display = "none";
         userBox.hidden = false;
-        document.getElementById("navUserName").textContent = getUser()?.name || "Account";
-        if (getRoles().includes("Admin")) document.getElementById("navAdminLink").hidden = false;
+        showAccount();
 
         menuBtn.addEventListener("click", event => {
             event.stopPropagation();
@@ -107,6 +106,56 @@ const SuratGo = (() => {
         });
 
         document.getElementById("btnLogout").addEventListener("click", logout);
+    }
+
+    /** Name and menu links for the login in this browser. */
+    function showAccount() {
+        const user = getUser();
+        document.getElementById("navUserName").textContent = user?.name || "Account";
+        document.getElementById("navAdminLink").hidden = !getRoles().includes("Admin");
+        document.getElementById("navLoginLink").hidden = !user?.isGuest;
+    }
+
+    /**
+     * Once per visit (and when the login is older than an hour) asks the API for a new login. This is how a new role
+     * reaches the visitor, how a switched-off account is logged out, and how the admin sees the last visit.
+     */
+    async function renewLogin() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!token || window.location.pathname.toLowerCase().startsWith("/account/")) return;
+
+        let ends = 0;
+        try { ends = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { /* renew it */ }
+        if (sessionStorage.getItem("sg_renewed") && ends > Date.now()) return;
+
+        const renew = async () => {
+            const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+            if (!refreshToken) return;
+            let response;
+            try {
+                response = await fetch(apiBase + "authenticate/refresh-token", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ refreshToken })
+                });
+            }
+            catch { return; }          // API not reachable: keep the login
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem(TOKEN_KEY, data.token);
+                localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+                localStorage.setItem(USER_KEY, JSON.stringify({ id: data.id, name: data.name, email: data.email, phone: data.phone, isGuest: data.is_guest }));
+                sessionStorage.setItem("sg_renewed", "1");
+                showAccount();
+            }
+            else if (response.status === 401 && localStorage.getItem(REFRESH_TOKEN_KEY) === refreshToken) {
+                [TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY].forEach(key => localStorage.removeItem(key));
+                window.location.replace("/account/login?returnUrl=" + encodeURIComponent(window.location.pathname + window.location.search));
+            }
+        };
+        // One tab at a time: a refresh token works only once.
+        if (navigator.locks) await navigator.locks.request("sg_renew", renew); else await renew();
     }
 
     /** Revokes the refresh token on the server, clears the browser and goes home. */
@@ -143,6 +192,7 @@ const SuratGo = (() => {
         initTheme();
         initMobileMenu();
         initAccount();
+        renewLogin();
         showStoredMessage();
     });
 

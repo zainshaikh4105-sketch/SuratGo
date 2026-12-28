@@ -40,6 +40,9 @@ builder.Services
     .AddEntityFrameworkStores<Infrastructure.Base.DBContext>()
     .AddDefaultTokenProviders();
 
+// The link in a "forgot password" email
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
+
 #endregion Database + ASP.NET Identity
 
 #region JWT
@@ -68,6 +71,13 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            // A changed role, a new password or a switched-off account counts at once, not after the token ends.
+            OnTokenValidated = async context =>
+            {
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<Infrastructure.Base.DBContext>();
+                if (!await Infrastructure.TokenRepository.IsCurrentAsync(dbContext, context.Principal))
+                    context.Fail("This login is no longer valid.");
+            },
             OnForbidden = async context =>
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -146,12 +156,31 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("feedback", httpContext => RateLimitPartition.GetFixedWindowLimiter(
         httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // Forgot / reset password: max 10 requests per minute per IP address.
+    options.AddPolicy("account", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // Guest login: many phones can share one IP address, so the limit is higher.
+    options.AddPolicy("guest", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    options.OnRejected = async (context, cancel) =>
+        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Too many requests",
+            Detail = "Too many requests. Please wait a minute and try again."
+        }, cancel);
 });
 
 #endregion Rate limiting
 
 builder.Services.AddScoped<Infrastructure.UserRepository>();
 builder.Services.AddScoped<Infrastructure.TokenRepository>();
+builder.Services.AddSingleton<EmailSender>();
 
 var app = builder.Build();
 

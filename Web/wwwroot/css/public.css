@@ -903,7 +903,7 @@ select.form-control { appearance: auto; }
 
 /* Login / Register */
 .auth-wrap {
-    display: grid; place-items: center;
+    display: grid; place-items: center; grid-template-columns: minmax(0, 1fr);
     padding: 60px 16px 70px;
     background: linear-gradient(160deg, #dceafb 0%, #f7f9fd 55%, #fdecee 100%);
     min-height: calc(100vh - var(--header-h) - 140px);
@@ -939,22 +939,19 @@ select.form-control { appearance: auto; }
 .form-group span.text-danger, .form-group .error:not(input) { display: block; margin-top: 6px; font-size: 13px; color: var(--danger); }
 input.error { border-color: var(--danger); }
 
-/* Show / hide password. Edge's own eye is hidden: it disappears once the box loses focus. */
-.password-field { position: relative; }
-.password-field .form-control { padding-right: 52px; }
-.password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }
-.password-eye {
-    position: absolute; top: 0; right: 0; bottom: 0; width: 48px;
-    display: grid; place-items: center;
-    border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer;
-}
-.password-eye:hover { color: var(--navy-text); }
-.password-eye:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
-.password-eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.password-eye .slash { display: none; }
-.password-eye[aria-pressed="true"] .slash { display: block; }
-
 .btn-block { width: 100%; justify-content: center; }
+/* Welcome: guest or account */
+.auth-guest { display: flex; align-items: center; justify-content: center; gap: 10px; padding-left: 14px; padding-right: 14px; }
+.auth-guest svg { width: 22px; height: 22px; fill: currentColor; }
+.auth-guest.btn-red { background: var(--red); }
+.auth-guest.btn-red:hover { background: var(--red-dark); }
+.auth-note { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+.auth-or { display: flex; align-items: center; gap: 14px; margin: 22px 0 18px; color: var(--muted); font-size: 14px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.label-row a { color: var(--blue-link); font-size: 14px; font-weight: 600; text-decoration: none; }
+.label-row a:hover { text-decoration: underline; }
+.auth-done { margin: 0; padding: 16px 18px; border-radius: 12px; background: var(--sky); color: var(--navy-text); }
 .auth-foot { margin: 20px 0 0; text-align: center; font-size: 15px; color: var(--muted); }
 .auth-foot a { color: var(--blue-link); font-weight: 600; text-decoration: none; }
 .auth-foot a:hover { text-decoration: underline; }
@@ -1033,6 +1030,8 @@ input.error { border-color: var(--danger); }
     .updates-list time { border-right: 0; padding-right: 0; }
     .updates-list li span:last-child { grid-column: 2; }
     .panel { padding: 24px 20px; }
+    .auth-wrap { padding: 28px 16px 40px; }
+    .auth-card { padding: 28px 22px 24px; }
     .panel--flush { padding: 0; }
     .filter-card { grid-template-columns: 1fr; }
     .toolbar { flex-direction: column; align-items: stretch; }

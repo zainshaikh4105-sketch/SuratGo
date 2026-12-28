@@ -54,6 +54,9 @@ The steps below do the same by hand.
    6. `07_stop_location_source.sql`, then `08_osm_stop_locations.sql` - stop positions from OpenStreetMap (see "Transit map" below)
    7. `09_languages.sql` - Gujarati and Hindi names of stops and routes (see "Languages and theme" below)
    8. `10_transit_map.sql` - saved versions of the transit map
+   9. `11_guest_role.sql` - the Guest role
+
+   Database made before 28-12-2026: run `11_guest_role.sql` and `user_selectall.sql`.
 
    Database made before 22-12-2026: run `09_languages.sql`, `10_transit_map.sql`, `language_names.sql`, `stop_search.sql`, `route_list.sql`.
 
@@ -85,6 +88,20 @@ In Visual Studio: right-click **API** → **Manage User Secrets**, and add:
 
 On first start the API creates that Admin user if no Admin exists yet.
 After that you can remove the `SeedAdmin` section.
+
+**Forgot password emails (optional).** Add an SMTP account to the same User Secrets. For Gmail: turn on 2-Step Verification, then make an
+[app password](https://myaccount.google.com/apppasswords) (not your normal password):
+
+```json
+  "Email": {
+    "Host": "smtp.gmail.com",
+    "Port": 587,
+    "User": "your-address@gmail.com",
+    "Password": "the app password"
+  }
+```
+
+Without it, in Development, the reset link is written to the API window instead. On a server also set `WebUrl` (the website's address, used in the link).
 
 ### 3. Trust the development HTTPS certificate (once per computer)
 
@@ -148,6 +165,15 @@ timed from when the one before it arrives.
 | Fares | `/admin/farerule` | `js/fare-rule/*` | `fare` |
 | Transit Map | `/admin/transitmap` | `js/transit-map/transit-map.js` | `map/transit`, `map/transit/history` |
 | Notices | `/admin/notice` | `js/notice/*` | `notice` |
+| User Management | `/admin/user` | `js/user/*` | `user` |
+
+### Login, guests and roles
+
+- The first page a new visitor sees is `/account/login`: **Continue as Guest**, or log in / register. The browser remembers it, and the visitor goes back to the page that was asked for.
+- **Continue as Guest** (`POST authenticate/guest`) makes a user without email and password, role Guest, valid for 180 days in that browser. The check in `_Layout.cshtml` only guides the visitor: the public API endpoints stay open.
+- **User Management** lists everyone with first and last visit. An admin can change the role, switch an account off, set a new password or delete it, but not on the own account. A guest can not become Admin before registering.
+- A changed role, a new password or a switched-off account counts at once: each request compares the security stamp in the token with the database (`TokenRepository.IsCurrentAsync`).
+- **Forgot password**: `forgot-password` sends a link for 30 minutes, `reset-password` uses it once and logs the user out everywhere. The answer never tells whether an email is registered.
 
 ### Import File (CSV / Excel)
 
@@ -250,6 +276,6 @@ by both pages: `js/transit-view.js`.
 
 ### Stop positions (admin only, not shown on the public map)
 
-**Admin > Stop Locations** (Leaflet 1.9.4 + OpenStreetMap) and `GET api/map/data` still store stop latitude / longitude,
+Stops still have a latitude / longitude (in the Stops form, the import and `GET api/map/data`),
 for later use such as nearby stops. `08_osm_stop_locations.sql` placed 22 stops with exact OpenStreetMap name matches;
 `stop.location_source` says where a position came from, and imports never overwrite "Admin".

@@ -33,6 +33,14 @@
         // Where the API lives. Development: https://localhost:7101/  Server: /api/
         var ConfigApiUrl = '@Configuration["ApiUrl"]';
     </script>
+    @if (currentController != "Account" && currentAction != "Error")
+    {
+        <script>
+            // First visit: choose guest or account, then come back to this page.
+            if (!localStorage.getItem("token"))
+                location.replace("/account/login?returnUrl=" + encodeURIComponent(location.pathname + location.search + location.hash));
+        </script>
+    }
     @if (lang != "en")
     {
         <script src="~/js/i18n-texts.js?@ViewData["jsVersion"]"></script>
@@ -89,6 +97,7 @@
                     </button>
                     <div class="user-dropdown" id="userDropdown" hidden>
                         <a href="~/admin/dashboard" id="navAdminLink" hidden>Admin panel</a>
+                        <a href="~/account/login" id="navLoginLink" hidden>Login or register</a>
                         <button type="button" id="btnLogout">Logout</button>
                     </div>
                 </div>

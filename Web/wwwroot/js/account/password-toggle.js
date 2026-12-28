@@ -1,32 +1,30 @@
 /**
- * Adds a show / hide button to every password box on the page (Login, Register).
+ * password-toggle.js - the show / hide button in every password box (Views/Shared/_PasswordEye.cshtml).
+ * One listener for the whole page, so it also works in popups.
  */
-$(document).ready(() => {
-    document.querySelectorAll('input[type="password"]').forEach(input => {
-        const field = document.createElement("div");
-        field.className = "password-field";
-        input.replaceWith(field);
+const PasswordToggle = (() => {
 
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "password-eye";
-        button.setAttribute("aria-controls", input.id);
-        button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 3.5l16 17"/></svg>`;
-        field.append(input, button);
+    function set(button, visible) {
+        const input = document.getElementById(button.getAttribute("aria-controls"));
+        if (!input) return;
+        input.type = visible ? "text" : "password";
+        button.setAttribute("aria-pressed", String(visible));
+        button.title = visible ? "Hide password" : "Show password";
+        button.setAttribute("aria-label", button.title);
+    }
 
-        const show = visible => {
-            input.type = visible ? "text" : "password";
-            input.setAttribute("autocapitalize", "off");
-            input.setAttribute("spellcheck", "false");
-            button.setAttribute("aria-pressed", String(visible));
-            button.title = visible ? "Hide password" : "Show password";
-            button.setAttribute("aria-label", button.title);
-        };
-        show(false);
+    /** Hides every password in the form again. Call it when the form was filled in correctly and is sent. */
+    function hideAll(form) {
+        form.querySelectorAll(".password-eye").forEach(button => set(button, false));
+    }
 
-        button.addEventListener("mousedown", event => event.preventDefault());   // keeps the cursor in the box
-        button.addEventListener("click", () => show(input.type === "password"));
-        // Hide it again when the form is sent, so browsers offer to save it as a password
-        input.form?.addEventListener("submit", () => show(false));
+    document.addEventListener("mousedown", event => {
+        if (event.target.closest?.(".password-eye")) event.preventDefault();      // keeps the cursor in the box
     });
-});
+    document.addEventListener("click", event => {
+        const button = event.target.closest?.(".password-eye");
+        if (button) set(button, button.getAttribute("aria-pressed") !== "true");
+    });
+
+    return { hideAll };
+})();

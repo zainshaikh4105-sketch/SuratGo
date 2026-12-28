@@ -245,36 +245,6 @@ namespace Api.Controllers
             }
         }
 
-        /// <summary>
-        /// Admin: set (or clear, with nulls) a stop's map position. Used by Admin > Stop Locations.
-        /// </summary>
-        [HttpPut("{id:int}/location")]
-        public async Task<IActionResult> PutLocation(int id, StopLocationRequest request)
-        {
-            try
-            {
-                if (request.Latitude.HasValue != request.Longitude.HasValue)
-                    return Problem("Enter both latitude and longitude, or leave both empty.", statusCode: StatusCodes.Status400BadRequest);
-
-                using StopRepository repoStop = new(dbContext);
-                Stop? stop = await repoStop.SelectOne(id);
-                if (stop == null)
-                    return Problem(string.Format(MessageProvider.NOT_FOUND, STOP), statusCode: StatusCodes.Status404NotFound);
-
-                stop.Latitude = request.Latitude.HasValue ? Math.Round(request.Latitude.Value, 6) : null;
-                stop.Longitude = request.Longitude.HasValue ? Math.Round(request.Longitude.Value, 6) : null;
-                stop.Location_source = stop.Latitude.HasValue ? "Admin" : null;
-                stop.Modified_by = TokenName;
-                stop.Modified_date = CurrentTime;
-                await repoStop.Update(stop);
-                return Ok(new { id = stop.Id, latitude = stop.Latitude, longitude = stop.Longitude, location_source = stop.Location_source });
-            }
-            catch (Exception ex)
-            {
-                return Problem(ex.Message, statusCode: StatusCodes.Status500InternalServerError);
-            }
-        }
-
         internal static void Clean(Stop stop)
         {
             stop.Name = stop.Name.Trim();

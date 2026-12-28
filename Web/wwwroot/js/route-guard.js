@@ -1,12 +1,12 @@
 /**
  * route-guard.js - loaded only by the Admin layout.
- * Sends visitors to the login page and non-admins to the home page.
+ * Sends visitors and guests to the login page and non-admins to the home page.
  * (The real protection is in the API: every admin endpoint has [Authorize(Roles = "Admin")].)
  */
 const RouteGuard = (() => {
 
     function checkAdminAccess() {
-        if (!AuthModule.isLoggedIn()) {
+        if (!AuthModule.isLoggedIn() || AuthModule.isGuest()) {
             const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
             window.location.href = "/account/login?returnUrl=" + returnUrl;
             return false;

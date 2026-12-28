@@ -12,6 +12,7 @@
     <link href="~/assets/plugins/datatables/datatables.bootstrap4.min.css" rel="stylesheet" />
     <link href="~/assets/css/app.min.css" id="app-style" rel="stylesheet" type="text/css" />
     <link href="~/css/site.css?@ViewData["jsVersion"]" rel="stylesheet" />
+    <link href="~/css/password.css?@ViewData["jsVersion"]" rel="stylesheet" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body data-sidebar="light">
@@ -58,22 +59,10 @@
                             </a>
                         </li>
 
-                        <li class="menu-title">Master</li>
-                        <li class="@(currentController == "TransportMode" ? "mm-active" : "")">
-                            <a href="~/admin/transportmode" class="waves-effect">
-                                <i class="fi fi-rr-bus-alt"></i><span>Transport Mode</span>
-                            </a>
-                        </li>
-
                         <li class="menu-title">Transport</li>
                         <li class="@(currentController == "Stop" ? "mm-active" : "")">
                             <a href="~/admin/stop" class="waves-effect">
                                 <i class="fi fi-rr-marker"></i><span>Stops</span>
-                            </a>
-                        </li>
-                        <li class="@(currentController == "StopLocation" ? "mm-active" : "")">
-                            <a href="~/admin/stoplocation" class="waves-effect">
-                                <i class="fi fi-rr-map-marker"></i><span>Stop Locations</span>
                             </a>
                         </li>
                         <li class="@(currentController == "TransitMap" ? "mm-active" : "")">
@@ -106,6 +95,20 @@
                         <li class="@(currentController == "Notice" ? "mm-active" : "")">
                             <a href="~/admin/notice" class="waves-effect">
                                 <i class="fi fi-rr-megaphone"></i><span>Notices</span>
+                            </a>
+                        </li>
+
+                        <li class="menu-title">Users</li>
+                        <li class="@(currentController == "User" ? "mm-active" : "")">
+                            <a href="~/admin/user" class="waves-effect">
+                                <i class="fi fi-rr-user"></i><span>User Management</span>
+                            </a>
+                        </li>
+
+                        <li class="menu-title">Master</li>
+                        <li class="@(currentController == "TransportMode" ? "mm-active" : "")">
+                            <a href="~/admin/transportmode" class="waves-effect">
+                                <i class="fi fi-rr-bus-alt"></i><span>Transport Mode</span>
                             </a>
                         </li>
                     </ul>
