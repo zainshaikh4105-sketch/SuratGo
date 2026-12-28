@@ -86,11 +86,16 @@ namespace Api.Controllers
                     Last_login_date = CurrentTime
                 };
 
-                IdentityResult result = await repoUser.InsertUser(user, null, RoleType.Guest.ToString());
+                // The guest and the login are saved together: if anything stops halfway, no half-made guest stays behind.
+                await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
-                return result.Succeeded
-                    ? Ok(await repoToken.GenerateTokensAsync(user, RemoteIpAddress))
-                    : Problem(MessageProvider.SOMETHING_WRONG, statusCode: StatusCodes.Status500InternalServerError);
+                IdentityResult result = await repoUser.InsertUser(user, null, RoleType.Guest.ToString());
+                if (!result.Succeeded)
+                    return Problem(MessageProvider.SOMETHING_WRONG, statusCode: StatusCodes.Status500InternalServerError);
+
+                LoginResponse response = await repoToken.GenerateTokensAsync(user, RemoteIpAddress);
+                await transaction.CommitAsync();
+                return Ok(response);
             }
             catch (Exception ex)
             {

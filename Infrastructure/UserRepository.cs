@@ -38,7 +38,7 @@ namespace Infrastructure
         /// <summary>Creates the user (password is hashed by Identity) and adds the role, in one transaction. Guests have no password.</summary>
         public async Task<IdentityResult> InsertUser(AspNetUsers user, string? password, string role)
         {
-            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+            await using var transaction = await BeginTransaction();
 
             IdentityResult result = password == null
                 ? await userManager.CreateAsync(user)
@@ -50,7 +50,7 @@ namespace Infrastructure
             if (!result.Succeeded)
                 return result;
 
-            await transaction.CommitAsync();
+            if (transaction != null) await transaction.CommitAsync();
             return result;
         }
 
